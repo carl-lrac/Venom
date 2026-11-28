@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" style="background:#04110a;margin:0">
 <!-- ============ EDIT THIS LINE: the jsDelivr link the launcher loads from ============ -->
-<script><![CDATA[ var LAUNCHER_URL = 'https://cdn.jsdelivr.net/gh/carl-lrac/VenomLauncher@main/venom-launcher.html'; ]]></script>
+<script><![CDATA[ var LAUNCHER_URL = 'https://cdn.jsdelivr.net/gh/carl-lrac/Venom/Venom.html'; ]]></script>
 <!-- =================================================================================== -->
 <title>Venom Launcher</title>
 <style><![CDATA[
