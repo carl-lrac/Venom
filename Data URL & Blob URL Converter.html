@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Data URL & Blob URL Converter</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1c1b19;--mute:#6b6860;--line:#e2dfd6;--acc:#c4501b;--acc-ink:#fff;--code:#f0eee7;--ok:#2d7a4b;--err:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161513;--card:#201f1c;--ink:#ece9e1;--mute:#9a968b;--line:#35332e;--acc:#e8773f;--acc-ink:#1a1008;--code:#2a2926;--ok:#6cc58b;--err:#f2928b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161513;--card:#201f1c;--ink:#ece9e1;--mute:#9a968b;--line:#35332e;--acc:#e8773f;--acc-ink:#1a1008;--code:#2a2926;--ok:#6cc58b;--err:#f2928b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+h1{font:600 24px/1.2 Georgia,"Times New Roman",serif;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.tab{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:28px 12px;text-align:center;color:var(--mute);cursor:pointer;transition:.15s}
+.drop.over{border-color:var(--acc);color:var(--ink);background:var(--code)}
+label{display:block;font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}
+input[type=text],textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--code);color:var(--ink);font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+textarea{resize:vertical;min-height:90px;word-break:break-all}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1;min-width:180px}
+button.b{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+button.b.p{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+button.b:hover{filter:brightness(.96)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.chip{background:var(--code);border-radius:99px;padding:3px 10px;font-size:12px;color:var(--mute)}
+.chip b{color:var(--ink)}
+.msg{font-size:13px;min-height:18px;margin-top:8px}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.preview{margin-top:8px;text-align:center;background:var(--code);border-radius:10px;padding:10px;overflow:auto}
+.preview img,.preview video{max-width:100%;max-height:360px;border-radius:6px}
+.preview audio{width:100%}
+.preview iframe{width:100%;height:360px;border:0;background:#fff;border-radius:6px}
+.preview pre{margin:0;text-align:left;white-space:pre-wrap;word-break:break-word;font:12px/1.4 ui-monospace,Menlo,monospace;max-height:300px;overflow:auto}
+.hide{display:none}
+small.n{color:var(--mute);display:block;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>Data URL & Blob URL Converter</h1>
+<p class="sub">Turn files, URLs and text into <code>data:</code> and <code>blob:</code> URLs, or decode them back into files.</p>
+
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" id="t-enc" aria-selected="true">Encode → URL</button>
+  <button class="tab" role="tab" id="t-dec" aria-selected="false">Decode ← URL</button>
+</div>
+
+<section id="p-enc" class="card">
+  <div class="drop" id="drop">Drop an image, video, audio or any file here, or click to choose<input type="file" id="file" class="hide"></div>
+  <label for="remote">Or fetch from a URL</label>
+  <div class="row"><input type="text" id="remote" placeholder="https://example.com/image.png"><button class="b" id="goRemote">Fetch</button></div>
+  <small class="n">Remote fetching needs the server to allow cross-origin requests (CORS), and may be blocked entirely when this page is hosted. If it fails, save the file and drop it in above.</small>
+  <label for="txt">Or type text</label>
+  <textarea id="txt" placeholder="Paste text, SVG, HTML, JSON…"></textarea>
+  <div class="row" style="margin-top:8px"><select id="txtMime" style="width:auto"><option>text/plain</option><option>text/html</option><option>image/svg+xml</option><option>application/json</option><option>text/css</option><option>text/javascript</option></select><button class="b" id="goText">Convert text</button></div>
+</section>
+
+<section id="p-dec" class="card hide">
+  <label for="decIn" style="margin-top:0">Paste a data: or blob: URL</label>
+  <textarea id="decIn" placeholder="data:image/png;base64,iVBOR…  or  blob:https://…"></textarea>
+  <div class="row" style="margin-top:8px"><button class="b p" id="goDec">Decode</button><button class="b" id="clearDec">Clear</button></div>
+  <small class="n">A blob: URL only works inside the page and browser session that created it, so use ones made on the Encode tab here.</small>
+</section>
+
+<div class="msg" id="msg"></div>
+
+<section id="result" class="card hide">
+  <div class="meta" id="meta"></div>
+  <label>Data URL</label>
+  <textarea id="outData" readonly></textarea>
+  <div class="row" style="margin-top:8px">
+    <button class="b p" data-copy="outData">Copy data URL</button>
+    <label style="margin:0 0 0 8px;text-transform:none;letter-spacing:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="b64" checked> base64</label>
+  </div>
+  <label>Blob URL</label>
+  <div class="row"><input type="text" id="outBlob" readonly><button class="b p" data-copy="outBlob">Copy</button></div>
+  <label>Preview &amp; save</label>
+  <div class="row"><button class="b" id="dl">Download file</button><button class="b" id="open">Open blob URL in new tab</button></div>
+  <div class="preview" id="preview"></div>
+</section>
+</main>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  let cur=null,curName='file',curBlobUrl=null;
+  const made=new Map(); // blob url -> Blob, so we can decode ones made on this page
+
+  const msg=(t,k)=>{const m=$('msg');m.textContent=t||'';m.className='msg '+(k||'')};
+  const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+  const extOf=m=>{const s=(m.split('/')[1]||'bin').split(';')[0].split('+')[0];return ({jpeg:'jpg',plain:'txt','svg':'svg',mpeg:'mp3','x-icon':'ico'})[s]||s};
+
+  // Tabs
+  function tab(enc){
+    $('t-enc').setAttribute('aria-selected',enc);$('t-dec').setAttribute('aria-selected',!enc);
+    $('p-enc').classList.toggle('hide',!enc);$('p-dec').classList.toggle('hide',enc);msg('');
+  }
+  $('t-enc').onclick=()=>tab(true);$('t-dec').onclick=()=>tab(false);
+
+  // Core: show a Blob in every format
+  function show(blob,name){
+    cur=blob;curName=name||('file.'+extOf(blob.type||'application/octet-stream'));
+    if(curBlobUrl&&!made.has(curBlobUrl))URL.revokeObjectURL(curBlobUrl);
+    curBlobUrl=URL.createObjectURL(blob);made.set(curBlobUrl,blob);
+    $('outBlob').value=curBlobUrl;
+    $('result').classList.remove('hide');
+    $('meta').innerHTML='<span class="chip">Type <b>'+(blob.type||'unknown')+'</b></span><span class="chip">Size <b>'+fmt(blob.size)+'</b></span>';
+    renderData();renderPreview();
+  }
+  function renderData(){
+    const ta=$('outData');ta.value='Encoding…';
+    if($('b64').checked){
+      const r=new FileReader();
+      r.onload=()=>{let s=r.result;if(!cur.type)s=s.replace(/^data:[^;]*;/,'data:application/octet-stream;');ta.value=s;addLen()};
+      r.readAsDataURL(cur);
+    }else{
+      cur.arrayBuffer().then(buf=>{
+        const t=cur.type||'application/octet-stream';let body;
+        try{body=encodeURIComponent(new TextDecoder('utf-8',{fatal:true}).decode(buf))}
+        catch(e){body=Array.from(new Uint8Array(buf),b=>'%'+b.toString(16).padStart(2,'0')).join('')}
+        ta.value='data:'+t+','+body;addLen();
+      });
+    }
+  }
+  function addLen(){
+    const old=$('meta').querySelector('.dl');if(old)old.remove();
+    const c=document.createElement('span');c.className='chip dl';c.innerHTML='Data URL length <b>'+$('outData').value.length.toLocaleString()+'</b>';$('meta').appendChild(c);
+  }
+  function renderPreview(){
+    const p=$('preview'),t=cur.type||'',u=curBlobUrl;p.innerHTML='';
+    let el;
+    if(t.startsWith('image/')){el=new Image();el.src=u;el.alt='Preview'}
+    else if(t.startsWith('video/')){el=document.createElement('video');el.src=u;el.controls=true}
+    else if(t.startsWith('audio/')){el=document.createElement('audio');el.src=u;el.controls=true}
+    else if(t==='application/pdf'){el=document.createElement('iframe');el.src=u}
+    else if(t.startsWith('text/')||/json|xml|javascript/.test(t)){el=document.createElement('pre');cur.slice(0,5000).text().then(x=>el.textContent=x+(cur.size>5000?'\n…':''))}
+    else{p.textContent='No preview for this file type.';return}
+    p.appendChild(el);
+  }
+  $('b64').onchange=()=>cur&&renderData();
+
+  // Encode inputs
+  const pick=f=>{if(f){msg('');show(f,f.name)}};
+  const drop=$('drop');
+  drop.onclick=()=>$('file').click();
+  $('file').onchange=e=>pick(e.target.files[0]);
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+  drop.addEventListener('drop',e=>pick(e.dataTransfer.files[0]));
+  document.addEventListener('paste',e=>{const f=e.clipboardData&&e.clipboardData.files[0];if(f&&!$('p-enc').classList.contains('hide'))pick(f)});
+
+  $('goRemote').onclick=async()=>{
+    const u=$('remote').value.trim();if(!u)return msg('Enter a URL first.','err');
+    msg('Fetching…');
+    try{
+      const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);
+      const b=await r.blob();show(b,decodeURIComponent((u.split('?')[0].split('/').pop())||'download'));msg('Fetched.','ok');
+    }catch(e){msg('Could not fetch that URL ('+e.message+'). The server may block cross-origin requests, or the page’s network access is restricted. Download the file and drop it above instead.','err')}
+  };
+  $('goText').onclick=()=>{
+    const t=$('txt').value;if(!t)return msg('Type some text first.','err');
+    const m=$('txtMime').value;msg('');show(new Blob([t],{type:m}),'text.'+extOf(m));
+  };
+
+  // Decode
+  function parseData(s){
+    const i=s.indexOf(',');if(i<0)throw new Error('Missing comma in data URL');
+    const parts=s.slice(5,i).split(';'),body=s.slice(i+1);
+    let mime=parts[0]&&!parts[0].includes('=')?parts[0]:'text/plain';
+    let bytes;
+    if(parts.includes('base64')){
+      const bin=atob(decodeURIComponent(body).replace(/\s/g,'').replace(/-/g,'+').replace(/_/g,'/'));
+      bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+    }else{
+      try{bytes=new TextEncoder().encode(decodeURIComponent(body))}
+      catch(e){bytes=Uint8Array.from(body.replace(/%([0-9a-f]{2})/gi,(m,h)=>String.fromCharCode(parseInt(h,16))),c=>c.charCodeAt(0)&255)}
+    }
+    return new Blob([bytes],{type:mime});
+  }
+  $('goDec').onclick=async()=>{
+    const s=$('decIn').value.trim();if(!s)return msg('Paste a URL first.','err');
+    try{
+      if(/^data:/i.test(s)){show(parseData(s));msg('Decoded data URL.','ok')}
+      else if(/^blob:/i.test(s)){
+        let b=made.get(s);
+        if(!b){try{b=await (await fetch(s)).blob()}catch(e){throw new Error('That blob URL isn’t available here. Blob URLs only work in the tab that created them.')}}
+        show(b);msg('Resolved blob URL.','ok');
+      }else throw new Error('Input must start with data: or blob:');
+    }catch(e){msg(e.message,'err')}
+  };
+  $('clearDec').onclick=()=>{$('decIn').value='';msg('')};
+
+  // Actions
+  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+    const v=$(b.dataset.copy).value;
+    try{await navigator.clipboard.writeText(v)}catch(e){const t=$(b.dataset.copy);t.select();document.execCommand('copy')}
+    msg('Copied to clipboard.','ok');
+  });
+  $('dl').onclick=()=>{const a=document.createElement('a');a.href=curBlobUrl;a.download=curName;document.body.appendChild(a);a.click();a.remove()};
+  $('open').onclick=()=>window.open(curBlobUrl,'_blank');
+})();
+</script>
+</body>
+</html>
