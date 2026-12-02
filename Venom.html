@@ -146,6 +146,7 @@ table.grid{border-collapse:collapse;font-size:14px;width:max-content;min-width:1
 .sw:checked{background:var(--acid)}.sw:checked::after{transform:translateX(20px);background:#0b1a05}
 select{background:#0b2414;border:1px solid var(--line);border-radius:9px;min-height:36px;padding:0 8px;font-size:14px;max-width:190px}
 input[type=range]{accent-color:var(--acid);width:120px}
+.txt{width:180px;min-height:36px;border-radius:9px;border:1px solid var(--line);background:#0b2414;padding:0 10px;font-size:14px}
 .rv{font:12px var(--mono);color:var(--dim);width:44px;text-align:right;white-space:nowrap}
 input[type=search],textarea.imp{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:#06180d;padding:8px 12px;font-size:16px}
 textarea.imp{min-height:90px;font:13px var(--mono)}
@@ -331,7 +332,7 @@ input[type=range]{transition:transform .2s}input[type=range]:active{transform:sc
       <p>Drop any file into the jungle. The snakes rush in, the den counts down, and the file launches in its own window. Cancel during the countdown and it goes to the queue instead.</p>
       <h3>Keys</h3>
       <div class="keys">
-        <kbd>O</kbd><span>Pick files</span><kbd>L</kbd><span>Library</span><kbd>Q</kbd><span>Queue</span><kbd>S</kbd><span>Settings</span><kbd>N</kbd><span>Launch next in queue</span><kbd>A</kbd><span>Toggle auto-launch</span><kbd>Space</kbd><span>Pause the jungle</span><kbd>Esc</kbd><span>Close panel, cancel strike, then close top window</span><kbd>Ctrl V</kbd><span>Paste files or text to launch</span><kbd>Any key</kbd><span>Skip the intro</span>
+        <kbd>O</kbd><span>Pick files</span><kbd>L</kbd><span>Library</span><kbd>Q</kbd><span>Queue</span><kbd>S</kbd><span>Settings</span><kbd>N</kbd><span>Launch next in queue</span><kbd>A</kbd><span>Toggle auto-launch</span><kbd>`</kbd><span>Open the launcher in a new tab (from the SVG, the old tab then goes to the cover page in Settings)</span><kbd>Space</kbd><span>Pause the jungle</span><kbd>Esc</kbd><span>Close panel, cancel strike, then close top window</span><kbd>Ctrl V</kbd><span>Paste files or text to launch</span><kbd>Any key</kbd><span>Skip the intro</span>
       </div>
       <h3>Where files open</h3>
       <p>By default every dropped file opens in a new browser tab. Change it in Settings: a blob tab shows the raw file, an about:blank tab or popup window shows it in a Venom viewer, or keep it in a window inside the launcher. If your browser blocks the tab, a button appears under the den; allowing pop-ups for this page makes every drop open by itself.</p>
@@ -362,6 +363,8 @@ input[type=range]{transition:transform .2s}input[type=range]:active{transform:sc
 
 <script>
 {
+/* a copy of this page as it loaded, for the ` key (open in a new blob: tab) */
+const SELF='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtSize=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB';
@@ -372,7 +375,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU=Math.PI*2;
 
 /* ---------- settings ---------- */
-const DEF={intro:true,openIn:'blob',uiMotion:!RM,trail:true,autoLaunch:true,delay:1.5,mode:'window',multi:'all',closeOthers:false,playQueue:true,
+const DEF={intro:true,openIn:'blob',panicUrl:'https://www.google.com/',uiMotion:!RM,trail:true,autoLaunch:true,delay:1.5,mode:'window',multi:'all',closeOthers:false,playQueue:true,
  rules:{image:'launch',video:'launch',audio:'launch',html:'ask',code:'launch',text:'launch',data:'launch',font:'launch',doc:'launch',other:'launch'},
  autoplay:true,loop:false,muted:false,viz:true,htmlScripts:true,autoRun:false,saveLibrary:true,maxLib:60,
  night:false,snakes:6,snakeSpeed:1,scroll:1,parallax:true,follow:true,fireflies:true,rain:false,calm:RM,sound:true,volume:.5};
@@ -738,7 +741,7 @@ $('#qNext').onclick=launchNext;$('#qAll').onclick=()=>{const l=Q.slice();l.forEa
 
 /* settings */
 const SCHEMA=[
- ['Launching',[['openIn','sel','Open dropped files in','Every file type opens, whatever it is',{blob:'New tab (blob)',blank:'New tab (about:blank)',popup:'Popup window',window:'Window inside the launcher'}],['intro','sw','Play the intro','The thirty-second snake intro when the launcher opens'],['autoLaunch','sw','Auto-launch','Dropped files open by themselves after the delay'],['delay','range','Launch delay','Time to cancel before the strike',0,5,.5,'s'],
+ ['Launching',[['openIn','sel','Open dropped files in','Every file type opens, whatever it is',{blob:'New tab (blob)',blank:'New tab (about:blank)',popup:'Popup window',window:'Window inside the launcher'}],['panicUrl','text','Cover page for the old tab','When you press ` in the SVG version, the launcher moves to a new tab and the old tab goes here'],['intro','sw','Play the intro','The thirty-second snake intro when the launcher opens'],['autoLaunch','sw','Auto-launch','Dropped files open by themselves after the delay'],['delay','range','Launch delay','Time to cancel before the strike',0,5,.5,'s'],
   ['mode','sel','In-launcher windows open','',{window:'Floating',max:'Maximized'}],['multi','sel','Several files at once','',{all:'Launch each',first:'First now, queue rest',queue:'Queue them all'}],
   ['closeOthers','sw','One window at a time','Close other windows on launch'],['playQueue','sw','Play the queue','Launch the next queued file when a window closes']]],
  ['File type rules',[['rules','rules']]],
@@ -755,6 +758,7 @@ function renderSet(){$('#setForm').innerHTML=SCHEMA.map(([h,rows])=>`<h3>${h}</h
  const L=`<span class="lab">${lab}${sub?`<small>${sub}</small>`:''}</span>`;
  if(t==='sw')return `<label class="row">${L}<input type="checkbox" class="sw" data-k="${k}" ${S[k]?'checked':''}></label>`;
  if(t==='sel')return `<label class="row">${L}<select data-k="${k}">${Object.entries(d[4]).map(([a,b])=>`<option value="${a}" ${S[k]===a?'selected':''}>${b}</option>`).join('')}</select></label>`;
+ if(t==='text')return `<label class="row">${L}<input type="url" class="txt" data-k="${k}" value="${esc(S[k])}" spellcheck="false"></label>`;
  return `<label class="row">${L}<input type="range" data-k="${k}" min="${d[4]}" max="${d[5]}" step="${d[6]}" value="${S[k]}" data-u="${d[7]}"><span class="rv">${fmtV(S[k],d[7])}</span></label>`}).join('')).join('')}
 $('#setForm').addEventListener('input',e=>{const el=e.target;if(el.dataset.rule){S.rules[el.dataset.rule]=el.value;save();return}const k=el.dataset.k;if(!k)return;
  S[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;if(el.type==='range')el.nextElementSibling.textContent=fmtV(S[k],el.dataset.u);apply(k)});
@@ -787,7 +791,7 @@ $('#samples').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;cons
 addEventListener('keydown',e=>{if(modalOpen)return;const typing=e.target.closest('input,textarea,select,[contenteditable]');
  if(e.key==='Escape'){if(drawer.classList.contains('open')){closeDrawer();return}if(cancelCd())return;const top=wins.filter(w=>!w.el.classList.contains('min')).sort((a,b)=>b.el.style.zIndex-a.el.style.zIndex)[0];if(top)closeWin(top);return}
  if(typing||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
- if(k==='o')pick();else if(k==='l')openDrawer('lib');else if(k==='q')openDrawer('queue');else if(k==='s')openDrawer('set');else if(k==='?'||k==='h')openDrawer('help');
+ if(e.key==='`'||e.code==='Backquote'){e.preventDefault();cloneTab()}else if(k==='o')pick();else if(k==='l')openDrawer('lib');else if(k==='q')openDrawer('queue');else if(k==='s')openDrawer('set');else if(k==='?'||k==='h')openDrawer('help');
  else if(k==='n')launchNext();else if(k==='a')toggleAuto();else if(k===' '){e.preventDefault();togglePause()}});
 
 /* ---------- intro: thirty seconds, all circles ---------- */
@@ -1010,13 +1014,17 @@ function playIntro(){if(introOn)return;introOn=true;
   sa(holeC,'cx',hp[0]);sa(holeC,'cy',hp[1]);sa(holeC,'r',ei(pr(t,9.3,10))*Math.hypot(W,H)*1.05)}
  const T0=performance.now(),END=30;let skip=0,over=false;
  const skipTo=()=>{const t=(performance.now()-T0)/1000+skip;if(t<28.9)skip+=28.9-t};
- const onKey=e=>{e.preventDefault();e.stopImmediatePropagation();skipTo()};
+ const onKey=e=>{e.preventDefault();e.stopImmediatePropagation();if(e.key==='`'||e.code==='Backquote'){cloneTab();return}skipTo()};
  const end=()=>{if(over)return;over=true;root.remove();enterUI();removeEventListener('keydown',onKey,true);introOn=false};
  root.addEventListener('click',skipTo);addEventListener('keydown',onKey,true);
  const dbg=location.hash.match(/^#intro-([\d.]+)$/);
  if(dbg){const tt=+dbg[1];for(let x=0;x<=tt;x+=.1)render(x);render(tt);return}
  const frame=now=>{if(over)return;const t=(now-T0)/1000+skip;if(t>=END){end();return}render(t);requestAnimationFrame(frame)};
  render(0);requestAnimationFrame(frame)}
+
+/* ---------- ` key: open the launcher again in a new blob: tab ---------- */
+function cloneTab(){try{if(window.parent!==window&&typeof parent.__venomOpenTab==='function'){if(parent.__venomOpenTab())return;toast('The browser blocked the new tab. Allow pop-ups for this page, then press ` again.');return}}catch(e){}let w=null;const u=URL.createObjectURL(new Blob([SELF],{type:'text/html;charset=utf-8'}));try{w=window.open(u,'_blank')}catch(e){}
+ setTimeout(()=>URL.revokeObjectURL(u),60000);toast(w?'Opened Venom Launcher in a new blob: tab':'The browser blocked the new tab. Allow pop-ups for this page, then press ` again.')}
 
 /* ---------- interface motion ---------- */
 function setStill(){document.documentElement.classList.toggle('still',!S.uiMotion)}
